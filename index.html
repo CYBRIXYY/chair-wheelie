@@ -78,6 +78,19 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .item.cant .pr{color:#ff8a80}
 .shake{animation:shake .3s}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.daily{position:absolute;top:14px;left:50%;transform:translateX(-50%);margin:0!important;background:#3a3a3a;border:2px solid #000;box-shadow:inset 2px 2px 0 #5a5a5a,inset -2px -2px 0 #1f1f1f;padding:6px 12px;font:12px Silkscreen,monospace!important;color:#f5c400;white-space:nowrap;animation:rise .4s ease-out}
+.daily[hidden]{display:none}
+.upg{max-width:620px;margin:16px auto 0;background:#2a2a2a;border:2px solid #000;box-shadow:inset 2px 2px 0 #444,inset -2px -2px 0 #111;padding:10px 12px;text-align:left}
+.upg h3{margin:0 0 8px!important}
+.urow{display:grid;grid-template-columns:minmax(0,1.3fr) auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.urow:last-child{border-bottom:0}
+.urow b{font:400 12px Silkscreen,monospace;color:#fff;display:block}
+.urow small{font-size:13px;opacity:.7}
+.pips{display:flex;gap:3px}.pips i{width:12px;height:12px;background:#555;border:1px solid #000}.pips i.on{background:#f2b134}
+.urow .fx{font-size:13px;color:#8fe08f}
+.urow .go{min-height:34px;font-size:11px;padding:4px 10px;white-space:nowrap}
+.urow .go.cant{color:#ff9a90}
+@media(max-width:560px){.urow{grid-template-columns:1fr auto}.urow .fx{display:none}}
 .corner{position:absolute;right:12px;bottom:10px;margin:0!important;font:11px Silkscreen,monospace!important;color:#bbb;text-align:right}
 @media(max-width:520px){.corner{display:none}}
 .chairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
@@ -142,6 +155,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 </div>
 <div class="corners"><button class="mychair" id="myChair" aria-label="Change chair"><canvas id="myChairC" width="160" height="134"></canvas><span><small>Your chair</small><b id="myChairN"></b><em>Change ›</em></span></button><button class="mychair shopb" id="bShop" aria-label="Shop"><i class="coin big"></i><span><small>Shop</small><b id="homeMoney">0</b><em>Spend ›</em></span></button></div>
 <p class="corner" id="endBest"></p>
+<p class="daily" id="daily" hidden></p>
 </div>
 <div class="pan" id="shopP" hidden>
 <h2>Shop</h2>
@@ -156,6 +170,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 <h2>Pick your chair</h2>
 <p class="wallet"><i class="coin"></i><span class="moneyN">0</span> Wheelie Money</p>
 <div class="chairs" id="chairs" style="margin-top:14px"></div>
+<div class="upg" id="upg"></div>
 <div class="row"><button class="mcb sm" data-home>Done</button></div>
 </div>
 <div class="pan" id="lvP" hidden>
@@ -230,7 +245,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .tb{position:absolute;top:2.2%;left:19.6%;display:flex;gap:.5cqw;z-index:2}
 .tb button{min-width:max(26px,3.3cqw);height:max(26px,3.3cqw);padding:0 .6cqw;border:1px solid rgba(255,255,255,.16);border-radius:.8cqw;background:rgba(18,14,10,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);color:#fff;font:max(12px,1.5cqw)/1 system-ui,sans-serif;cursor:pointer;transition:background .12s,transform .12s}
 .tb button:hover,.tb button:focus-visible{background:rgba(18,14,10,.9);outline:1px solid #f2b134;transform:translateY(-1px)}
-.cb{position:absolute;left:1%;bottom:9.5%;z-index:2;height:max(24px,3.2cqw);padding:0 1cqw;border:1px solid rgba(255,255,255,.16);border-radius:.8cqw;background:rgba(18,14,10,.6);backdrop-filter:blur(4px);color:#fff;font:max(10px,1.1cqw) Silkscreen,monospace;cursor:pointer}
+.cb{position:absolute;left:1%;bottom:12.5%;z-index:2;height:max(24px,3.2cqw);padding:0 1cqw;border:1px solid rgba(255,255,255,.16);border-radius:.8cqw;background:rgba(18,14,10,.6);backdrop-filter:blur(4px);color:#fff;font:max(10px,1.1cqw) Silkscreen,monospace;cursor:pointer}
 .cb[hidden]{display:none}
 #frame.menu .tb,#frame.menu .pad,#frame.menu .cb,#frame.menu #board{display:none}
 .tb [hidden]{display:none}
@@ -284,7 +299,24 @@ const CHAIRS=[
 {id:'office',name:'Swivel boss',desc:'Spins fast for huge trick bonuses. Rolls about.',bal:27,max:46,push:145,wob:1.35,pts:1.15,noise:1,spin:2.5,unlock:3},
 {id:'gamer',name:'Pro gamer',desc:'Big points and leans far, but it is LOUD.',bal:29,max:50,push:160,wob:1.15,pts:1.4,noise:1.7,spin:1.2,unlock:4},
 {id:'wonky',name:'Wonky one',desc:'Short leg, random jolts. Pays well if you survive.',bal:26,max:46,push:140,wob:1.7,pts:1.7,noise:1.1,spin:1.3,unlock:6,kick:true},
-{id:'throne',name:'Golden throne',desc:'Double points. Tiny sweet spot, tips early.',bal:27,max:39,push:150,wob:1.45,pts:2.2,noise:1.2,spin:1.5,unlock:8}];
+{id:'throne',name:'Golden throne',desc:'Double points. Tiny sweet spot, tips early.',bal:27,max:39,push:150,wob:1.45,pts:2.2,noise:1.2,spin:1.5,unlock:8},
+{id:'stool',name:'Lab stool',desc:'Tall, three legs, no back. Wobbly but pays.',bal:25,max:42,push:150,wob:1.35,pts:1.35,noise:.9,spin:1.8,unlock:-1},
+{id:'deck',name:'Deck chair',desc:'Beach vibes. Laid-back, steady and quiet.',bal:28,max:48,push:125,wob:.7,pts:1.25,noise:.5,spin:1,unlock:-1},
+{id:'ice',name:'Ice chair',desc:'Slippery as anything. Silent and very rewarding.',bal:27,max:45,push:150,wob:1.75,pts:1.65,noise:.3,spin:1.4,unlock:-1},
+{id:'disco',name:'Disco chair',desc:'Glows every colour. Spins pay triple.',bal:27,max:46,push:145,wob:1.2,pts:1.6,noise:1.2,spin:3,unlock:-1},
+{id:'rocket',name:'Rocket chair',desc:'Boosters fitted. Leans fast and far, very loud.',bal:30,max:53,push:200,wob:1.3,pts:1.9,noise:1.8,spin:1.6,unlock:-1},
+{id:'cloud',name:'Cloud chair',desc:'Fluffy and floaty. Barely wobbles, barely a sound.',bal:27,max:48,push:140,wob:.45,pts:1.8,noise:.15,spin:1.5,unlock:-1}];
+/* upgrades: each chair has its own levels 0-5 per track */
+const UPG=[
+ {k:'grip',n:'Grip pads',d:'Less wobble',base:120,fx:l=>`-${l*8}% wobble`},
+ {k:'quiet',n:'Felt feet',d:'Quieter landings',base:100,fx:l=>`-${l*15}% noise`},
+ {k:'gold',n:'Gold plating',d:'More points and coins',base:180,fx:l=>`+${l*12}% points`},
+ {k:'legs',n:'Long legs',d:'Lean further before tipping',base:150,fx:l=>`+${l}° tip limit`}];
+const UPMAX=5;
+const upCost=(u,l)=>Math.round(u.base*(l+1)*(1+l*.25));
+function upLv(id,k){return Math.max(0,Math.min(UPMAX,+(save.upg?.[id]?.[k])||0))}
+function effChair(id){const c=CHAIRS.find(c=>c.id===id)||CHAIRS[0];
+ return {...c,wob:c.wob*(1-.08*upLv(id,'grip')),noise:c.noise*(1-.15*upLv(id,'quiet')),pts:c.pts*(1+.12*upLv(id,'gold')),max:c.max+upLv(id,'legs'),gold:upLv(id,'gold')}}
 
 const LEVELS=[
 {n:'First day',d:'Ease in. She is slow to turn.',target:1500,strikes:3,diff:1,patrol:.05,fake:.12,coffee:.1,noise:1,sub:0},
@@ -296,31 +328,31 @@ const LEVELS=[
 {n:'Exam hall',d:'One strike and you are out.',target:8000,strikes:1,diff:4.5,patrol:.2,fake:.25,coffee:.05,noise:1.3,sub:0},
 {n:'The Headteacher',d:'Everything at once. Two strikes.',target:12000,strikes:2,diff:6,patrol:.25,fake:.3,coffee:.08,noise:1.5,sub:4,boss:true}];
 
-const PRICE={rocker:300,office:600,gamer:1000,wonky:1500,throne:3000};
+const PRICE={rocker:300,office:600,gamer:1000,wonky:1500,throne:3000,stool:800,deck:1200,ice:2000,disco:2500,rocket:4000,cloud:6000};
 const HOODIES=[['navy','Navy','#263a8c',0],['red','Fire red','#c8302a',100],['green','Forest','#2e7d4f',100],['pink','Bubblegum','#e0679a',150],['orange','Tangerine','#e9802b',150],['black','Midnight','#1c1c22',250],['purple','Royal','#6a3ea1',250],['gold','Solid gold','#d4a017',800]];
 const HATS=[['none','No hat',0],['cap','Cap',150],['beanie','Beanie',200],['phones','Headphones',350],['party','Party hat',300],['crown','Crown',1200],['halo','Halo',2000]];
-const freshSave=()=>({stars:LEVELS.map(()=>0),chair:'classic',endBest:0,money:0,ownChairs:[],ownHood:['navy'],ownHat:['none'],hood:'navy',hat:'none'});
+const freshSave=()=>({stars:LEVELS.map(()=>0),chair:'classic',endBest:0,money:0,ownChairs:[],ownHood:['navy'],ownHat:['none'],hood:'navy',hat:'none',upg:{},daily:''});
 let SAVE_KEY='cw-save',save=freshSave();
 function loadSave(key,fallbackKey){
  let s=null;try{s=JSON.parse(localStorage.getItem(key)||'null')||(fallbackKey?JSON.parse(localStorage.getItem(fallbackKey)||'null'):null)}catch(e){}
  save=freshSave();
- if(s){save={...save,...s};save.money=Math.max(0,+save.money||0);['ownChairs','ownHood','ownHat'].forEach(k=>{if(!Array.isArray(save[k]))save[k]=[]});if(!save.ownHood.includes('navy'))save.ownHood.push('navy');if(!save.ownHat.includes('none'))save.ownHat.push('none');save.stars=LEVELS.map((_,i)=>s.stars?.[i]||0)}
+ if(s){save={...save,...s};save.money=Math.max(0,+save.money||0);if(!save.upg||typeof save.upg!=='object')save.upg={};['ownChairs','ownHood','ownHat'].forEach(k=>{if(!Array.isArray(save[k]))save[k]=[]});if(!save.ownHood.includes('navy'))save.ownHood.push('navy');if(!save.ownHat.includes('none'))save.ownHat.push('none');save.stars=LEVELS.map((_,i)=>s.stars?.[i]||0)}
  else{try{save.endBest=+localStorage.getItem('cw-best')||0}catch(e){}}
  SAVE_KEY=key;
 }
 try{const acc=JSON.parse(localStorage.getItem('cw-google')||'null');if(acc&&acc.sub)loadSave('cw-save-g-'+acc.sub,'cw-save');else loadSave('cw-save')}catch(e){loadSave('cw-save')}
 function store(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
 const levelsWon=()=>save.stars.filter(s=>s>0).length;
-const chairOpen=c=>c.unlock===0||save.stars[c.unlock-1]>0||save.ownChairs.includes(c.id);
+const chairOpen=c=>c.unlock===0||(c.unlock>0&&save.stars[c.unlock-1]>0)||save.ownChairs.includes(c.id);
 const hoodCol=id=>(HOODIES.find(h=>h[0]===id)||HOODIES[0])[2];
 if(!chairOpen(CHAIRS.find(c=>c.id===save.chair)||CHAIRS[0]))save.chair='classic';
 
 let S,CH=CHAIRS[0],LV=null;
 
 function reset(mode,lvIdx){
- CH=CHAIRS.find(c=>c.id===save.chair)||CHAIRS[0];
+ CH=effChair(save.chair);
  LV=lvIdx==null?null:LEVELS[lvIdx];
- S={mode,lvIdx,score:0,a:0,v:0,hold:false,wob:0,wobT:0,wobTg:0,combo:0,flat:0,strikes:0,caughtN:0,sus:0,period:1,planes:2,
+ S={mode,lvIdx,score:0,a:0,v:0,hold:false,wob:0,wobT:0,wobTg:0,combo:0,flat:0,strikes:0,caughtN:0,sus:0,noise:0,susWarn:0,period:1,planes:2,
  spin:0,spinCd:0,t:0,chalk:0,coffee:0,msgs:[],plane:null,pause:0,shake:0,flash:0,over:false,crashT:0,
  banner:{text:LV?`Level ${lvIdx+1} · ${LV.n}`:'Endless · period 1',t:mode==='play'?2.4:0},longest:0,run:0,spins:0,stepT:0,chalkT:0,earned:0,coinT:0,coins:[],banked:false,
  te:{st:'writing',t:0,next:rnd(3.5,5),x:380,y:330,sc:1,kind:'',dur:0,say:'',sayT:0,fx:380,fy:330,fs:1}};
@@ -354,14 +386,16 @@ const SFX={
 function say(text,t){S.te.say=text;S.te.sayT=t||1.8}
 function msg(text,col){S.msgs.push({text,col:col||'#fff',t:1.3,x:PX-60+rnd(-20,20),y:PY-220})}
 function set(st){S.te.st=st;S.te.t=0}
-function toWriting(extra){set('writing');S.te.next=Math.max(1.1,rnd(2.2,5.5)-diff()*.25+(extra||0))}
-function warnDur(){return Math.max(.3,1.15-(diff()-1)*.13)}
+function susF(){let m=S.sus;try{if(S.mp&&MP.host)players().forEach(p=>{if(!p.sameTab&&p.presence.round===MP.round&&!p.presence.out)m=Math.max(m,+p.presence.sus||0)})}catch(e){}return Math.max(0,Math.min(1,m/100))}
+function toWriting(extra){set('writing');S.te.next=Math.max(.8,(rnd(2.2,5.5)-diff()*.25+(extra||0))*(1-.5*susF()))}
+function warnDur(){return Math.max(.22,(1.15-(diff()-1)*.13)*(1-.45*susF()))}
 function params(){const d=S.period;return LV||{patrol:d>=2?.22:.08,fake:Math.min(.35,.1+d*.03),coffee:.09,noise:1}}
 function pickCheck(){
  const te=S.te,P=params(),r=Math.random();
- if(r<P.coffee)te.kind='coffee';
- else if(r<P.coffee+P.patrol)te.kind='patrol';
- else if(r<P.coffee+P.patrol+P.fake)te.kind='fake';
+ const sf=susF(),pc=P.coffee*(1-sf),pf=P.fake*(1-sf);
+ if(r<pc)te.kind='coffee';
+ else if(r<pc+P.patrol)te.kind='patrol';
+ else if(r<pc+P.patrol+pf)te.kind='fake';
  else te.kind='turn';
  set('warn');
  te.fx=te.x;te.fy=te.y;te.fs=te.sc;
@@ -369,10 +403,10 @@ function pickCheck(){
  else if(te.kind==='patrol'){te.dur=warnDur()+.45;say("Let's see how everyone's doing…",1.6)}
  else{te.dur=warnDur();if(Math.random()<.4)say(pick(['Hmm…','Now then…','I wonder…']),1)}
 }
-function startTurn(){S.te.kind='turn';set('turning');say('WHAT was that noise?!',1.6);S.sus=45}
+function startTurn(){S.te.kind='turn';set('turning');say('WHAT was that noise?!',1.6);S.sus=60;S.susWarn=0}
 function caught(){
  if(ADM.god){S.flash=.3;msg('Admin: ignored','#7fe0ff');S.pause=.3;return}
- S.caughtN++;S.combo=0;S.run=0;S.pause=1.6;S.flash=1;S.shake=12;S.spin=0;
+ S.caughtN++;S.sus=Math.min(95,S.sus+25);S.combo=0;S.run=0;S.pause=1.6;S.flash=1;S.shake=12;S.spin=0;
  say(pick(LINES),1.8);SFX.caught();
  if(LV){S.strikes++;if(S.strikes>=LV.strikes)S.over=true}
  else if(S.mp){S.strikes++;if(S.strikes>=3)S.over=true}
@@ -405,10 +439,10 @@ function teacherUpdate(dt){
   else if(k==='turn')set('turning');
   else if(k==='patrol'){te.fx=te.x;set('walkout')}
   else set('leaving')}break;
- case 'turning':if(te.t>=.16){set('looking');te.dur=rnd(1.1,2.3)}break;
+ case 'turning':if(te.t>=.16){set('looking');te.dur=rnd(1.1,2.3)*(1+.6*susF())}break;
  case 'looking':if(te.t>=te.dur&&S.pause<=0)set('turnback');break;
  case 'turnback':if(te.t>=.18)toWriting();break;
- case 'walkout':{const p=ease(Math.min(1,te.t/1.6));te.x=lerp(te.fx,600,p);te.y=lerp(330,548,p);te.sc=lerp(1,2.15,p);if(te.t>=1.6){set('loom');te.dur=rnd(1.2,2.1);if(Math.random()<.5)say(pick(['Mm-hm.','Working hard?','I have my eye on you.']),1.3)}break}
+ case 'walkout':{const p=ease(Math.min(1,te.t/1.6));te.x=lerp(te.fx,600,p);te.y=lerp(330,548,p);te.sc=lerp(1,2.15,p);if(te.t>=1.6){set('loom');te.dur=rnd(1.2,2.1)*(1+.6*susF());if(Math.random()<.5)say(pick(['Mm-hm.','Working hard?','I have my eye on you.']),1.3)}break}
  case 'loom':if(te.t>=te.dur&&S.pause<=0)set('walkback');break;
  case 'walkback':{const p=ease(Math.min(1,te.t/1.4));te.x=lerp(600,380,p);te.y=lerp(548,330,p);te.sc=lerp(2.15,1,p);if(te.t>=1.4)toWriting();break}
  case 'leaving':{const p=ease(Math.min(1,te.t/1.3));te.x=lerp(te.fx,72,p);te.y=lerp(te.fy,330,p);te.sc=lerp(te.fs,1,p);if(te.t>=1.3){set('gone');S.coffee=LV&&LV.fast?rnd(3,4.5):rnd(5,7.5);msg('Coffee break! ×2','#7fe0ff')}break}
@@ -422,7 +456,7 @@ function teacherUpdate(dt){
 function trySpin(){
  if(S.mode!=='play'||S.pause>0||S.spin>0||S.spinCd>0)return;
  if(S.a<12){msg('Tilt first!','#ffd34d');return}
- S.spin=1;SFX.squeak();S.sus+=8*CH.noise*params().noise;
+ S.spin=1;SFX.squeak();S.noise+=14*CH.noise;
 }
 function throwPlane(){
  if(S.mode!=='play'||S.plane||S.pause>0)return;
@@ -438,7 +472,7 @@ function distract(mine){
  if(['gone','leaving','creak'].includes(te.st)){msg('Wasted plane…','#ffd34d');return}
  te.fx=te.x;te.fy=te.y;te.fs=te.sc;
  set('distracted');say('WHO threw that?!',1.6);
- if(mine){S.score+=100;msg('Distraction! +100','#7fe0ff')}
+ if(mine){S.score+=100;S.earned+=3;msg('Distraction! +100','#7fe0ff')}
 }
 
 function update(dt){
@@ -454,7 +488,7 @@ function update(dt){
   S.v+=260*dt;S.a=Math.min(98,S.a+S.v*dt);S.crashT-=dt;if(host)teacherUpdate(dt);
   if(S.crashT<=0){if(LV)endRun('crash');else recover()}return}
  if(host)teacherUpdate(dt);
- if(!host&&S.sus>=100){MP.noisyN++;S.sus=45;msg('Too loud!','#ff8a80')}
+ if(!host&&S.sus>=100){MP.noisyN++;S.sus=60;S.susWarn=0;msg('Too suspicious!','#ff8a80')}
  const te=S.te,P=params();
  if(S.plane){const p=S.plane;p.t+=dt;p.x-=dt*520;p.y=PY-170-Math.sin(p.t*3)*60+p.t*30;if(p.x<60){S.plane=null;planeLands()}}
  if(S.pause>0){
@@ -468,18 +502,29 @@ function update(dt){
   if(CH.kick&&S.a>3&&Math.random()<dt*.9){S.v+=rnd(-55,55);S.shake=Math.max(S.shake,3)}
   S.v+=acc*dt;S.v*=Math.pow(.35,dt);S.a+=S.v*dt;
   if(S.a<=0){S.a=0;
-   if(S.v<-55&&CH.noise>0){SFX.clack();S.sus+=Math.min(45,(-S.v-55)*.4)*CH.noise*P.noise;S.shake=Math.max(S.shake,4);if(-S.v>90)msg('CLACK!','#ffd34d')}
+   if(S.v<-55&&CH.noise>0){SFX.clack();S.noise+=Math.min(70,(-S.v-55)*.6)*CH.noise;S.shake=Math.max(S.shake,4);if(-S.v>90)msg('CLACK!','#ffd34d')}
    if(S.v<0)S.v=0}
   if(S.a>=CH.max){if(ADM.noTip){S.a=CH.max-.5;S.v=-20}else{crash();return}}
  }
- S.sus=Math.max(0,S.sus-dt*6);
+ // creaks: leaning deep or rocking fast makes a little noise
+ if(S.a>4&&S.pause<=0){S.noise+=dt*CH.noise*(5*(S.a/CH.bal)**2+Math.max(0,Math.abs(S.v)-60)*.25)}
+ S.noise=Math.max(0,Math.min(100,S.noise-dt*30));
+ // suspicion builds from noise and slowly fades when you're quiet
+ if(te.st==='gone')S.sus-=dt*8;
+ else{S.sus+=S.noise*dt*.5*P.noise;if(S.noise<6)S.sus-=dt*(S.a<=4?5:2.2)}
+ S.sus=Math.max(0,Math.min(100,S.sus));
+ if(host&&te.st==='writing'&&S.mode==='play'){
+  if(S.sus>=50&&S.susWarn<1){S.susWarn=1;say(pick(['Who is making that noise?','I can hear someone…','Hmm. Squeaky.']),1.6)}
+  else if(S.sus>=80&&S.susWarn<2){S.susWarn=2;say(pick(["I'm warning you…",'One more sound…','I KNOW it is someone.']),1.6)}}
+ if(S.sus<40)S.susWarn=0;
  if(S.spinCd>0)S.spinCd-=dt;
- if(S.spin>0){S.spin-=dt/(CH.id==='office'?.6:.9);S.sus+=dt*10*CH.noise*P.noise;if(S.spin<=0){S.spin=0;S.spinCd=1;const b=Math.round(300*mult()*CH.spin);S.score+=b;S.spins++;msg('360! +'+b,'#7fe0ff');SFX.spin()}}
+ if(S.spin>0){S.spin-=dt/(CH.id==='office'?.6:.9);S.noise+=dt*22*CH.noise;if(S.spin<=0){S.spin=0;S.spinCd=1;const b=Math.round(300*mult()*CH.spin);S.score+=b;S.spins++;S.earned+=5;S.coins.push({x:PX-28,y:PY-200,t:1,n:5});msg('360! +'+b,'#7fe0ff');SFX.spin()}}
  if(CATCH.has(te.st)&&S.a>4&&S.pause<=0)caught();
  if(S.a>8&&S.pause<=0){
   S.combo+=dt;S.run+=dt;S.flat=0;S.longest=Math.max(S.longest,S.run);
   let rate=(8+60*(S.a/CH.bal)**2)*mult()*CH.pts;
-  if(sweet()){rate*=1.5;S.coinT+=dt;if(S.coinT>=3){S.coinT=0;const c=1+Math.floor(mult()/2)+(te.st==='gone'?1:0);S.earned+=c;S.coins.push({x:PX-28,y:PY-200,t:1,n:c});SFX.coin()}}
+  const sw=sweet();if(sw)rate*=1.5;
+  S.coinT+=dt*(sw?2:1);if(S.coinT>=2){S.coinT=0;const c=Math.round((2+Math.floor(mult()/2)+(sw?2:0)+(te.st==='gone'?3:0))*(1+.12*(CH.gold||0)));S.earned+=c;S.coins.push({x:PX-28,y:PY-200,t:1,n:c});SFX.coin()}
   if(te.st==='gone')rate*=2;
   if(ADM.x10)rate*=10;
   S.score+=rate*dt;
@@ -657,6 +702,32 @@ function drawChair(id){
   g.fillStyle='#d4a017';g.beginPath();g.moveTo(-9,-56);g.lineTo(-6,-72);g.lineTo(-2,-58);g.lineTo(2,-74);g.lineTo(6,-58);g.lineTo(10,-72);g.lineTo(11,-56);g.fill();
   circ(1,-30,5,'#e4372c');g.restore();
   rr(-76,-68,90,18,7,'#6a2c91');rr(-76,-52,90,5,2,'#d4a017');break;
+ case 'stool':
+  ln(-4,0,-22,-60,5,'#9aa0a6');ln(-60,0,-40,-60,5,'#9aa0a6');ln(-31,2,-31,-60,5,'#7b8794');ln(-50,-26,-12,-26,3,'#7b8794');
+  rr(-64,-68,66,10,5,'#2b2b2b');break;
+ case 'deck':
+  ln(0,0,-56,-56,5,'#a8693a');ln(-62,0,-8,-54,5,'#a8693a');ln(-2,-54,14,-140,5,'#a8693a');
+  rr(-72,-63,80,11,3,'#fff');for(let x=-72;x<8;x+=16)rr(x,-63,8,11,0,'#e4372c');
+  g.save();g.translate(9,-100);g.rotate(.2);rr(-7,-42,15,84,3,'#fff');for(let y=-42;y<42;y+=14)rr(-7,y,15,7,0,'#2a6fdb');g.restore();break;
+ case 'ice':
+  ln(0,0,-4,-52,6,'rgba(190,235,255,.95)');ln(-62,0,-58,-52,6,'rgba(190,235,255,.95)');ln(-4,-52,8,-108,6,'rgba(190,235,255,.95)');
+  rr(-70,-61,78,12,5,'rgba(150,215,255,.9)');ln(-62,-58,-20,-58,2,'rgba(255,255,255,.9)');
+  g.save();g.translate(10,-116);g.rotate(.2);rr(-7,-26,16,50,6,'rgba(150,215,255,.9)');ln(-2,-20,-2,10,2,'rgba(255,255,255,.9)');g.restore();
+  circ(-66,2,3,'rgba(190,235,255,.8)');break;
+ case 'disco':{
+  const hue=(S.t*140)%360,c1=`hsl(${hue},90%,58%)`,c2=`hsl(${(hue+120)%360},90%,60%)`;
+  ln(0,0,-4,-52,5,'#ddd');ln(-62,0,-58,-52,5,'#ddd');ln(-4,-52,8,-108,5,'#ddd');
+  g.save();g.shadowColor=c1;g.shadowBlur=14;rr(-70,-60,78,11,5,c1);g.translate(10,-116);g.rotate(.2);rr(-6,-24,14,46,6,c2);g.restore();
+  for(let i=0;i<3;i++){const t=S.t*3+i*2.1;circ(-60+i*28+Math.sin(t)*4,-75+Math.cos(t*1.3)*6,1.8,'#fff')}break}
+ case 'rocket':{
+  ln(0,0,-4,-52,5,'#8a939e');ln(-62,0,-58,-52,5,'#8a939e');ln(-4,-52,8,-108,5,'#8a939e');
+  rr(-70,-61,80,12,6,'#c0c6cf');g.save();g.translate(10,-116);g.rotate(.2);rr(-7,-28,16,52,8,'#c0c6cf');circ(1,-10,4,'#7fe0ff');g.restore();
+  rr(2,-80,22,12,6,'#8a939e');g.fillStyle='#e4372c';g.beginPath();g.moveTo(8,-80);g.lineTo(20,-92);g.lineTo(22,-80);g.fill();
+  const fl=10+Math.random()*8;g.fillStyle='#ffb02e';g.beginPath();g.moveTo(24,-79);g.lineTo(24+fl,-74);g.lineTo(24,-69);g.fill();g.fillStyle='#fff3a0';g.beginPath();g.moveTo(24,-77);g.lineTo(24+fl*.5,-74);g.lineTo(24,-71);g.fill();break}
+ case 'cloud':
+  ln(-6,0,-10,-50,3,'#d4a017');ln(-56,0,-52,-50,3,'#d4a017');
+  [[-62,-58,11],[-44,-62,13],[-24,-62,13],[-6,-58,11],[8,-74,10],[12,-94,11],[14,-116,11],[10,-134,9]].forEach(([x,y,r])=>circ(x,y,r,'#f4f8ff'));
+  [[-52,-55,6],[-30,-56,7],[10,-100,5]].forEach(([x,y,r])=>circ(x,y,r,'#dde6f5'));break;
  default:
   ln(0,0,-4,-52,5,'#7b8794');ln(-62,0,-58,-52,5,'#7b8794');ln(-4,-52,8,-108,5,'#7b8794');
   rr(-70,-60,78,11,5,'#e4372c');
@@ -734,11 +805,19 @@ function hud(){
  if(lim){for(let i=0;i<lim;i++){const x0=W-173+i*18,used=i<S.strikes;circ(x0,43,6,used?'#e4372c':'rgba(255,255,255,.18)');if(used){ln(x0-2.5,40.5,x0+2.5,45.5,1.8,'#fff');ln(x0+2.5,40.5,x0-2.5,45.5,1.8,'#fff')}}}
  else txt('caught ×'+S.caughtN,W-180,48,PH,'rgba(255,255,255,.7)');
  for(let i=0;i<3;i++){const x0=W-78+i*14;g.fillStyle=i<S.planes||ADM.planes?'#fff':'rgba(255,255,255,.2)';g.beginPath();g.moveTo(x0-6,44);g.lineTo(x0+6,39);g.lineTo(x0+3,44);g.lineTo(x0+6,48);g.fill()}
- // noise
- panel(10,H-28,132,18,9);
- txt('NOISE',18,H-15,'9px Silkscreen,monospace','rgba(255,255,255,.75)');
- rr(56,H-22,78,6,3,'rgba(255,255,255,.15)');
- const sv=Math.min(1,S.sus/100);if(sv>0)rr(56,H-22,78*sv,6,3,sv>.7?'#e4372c':'#f2b134');
+ // noise + suspicion meters
+ const sv=Math.min(1,S.sus/100),hot=sv>=.75,sc=sv<.4?'#3cc46b':sv<.75?'#f2b134':'#e4372c';
+ panel(10,H-56,196,46,10);
+ if(hot){g.fillStyle=`rgba(228,55,44,${.18+Math.sin(S.t*10)*.12})`;g.beginPath();g.roundRect(10,H-56,196,46,10);g.fill()}
+ // little teacher-eye icon
+ g.fillStyle='#fff';g.beginPath();g.ellipse(26,H-41,9,5*(.25+sv*.75)+.6,0,0,Math.PI*2);g.fill();circ(26,H-41,2.8,sc);
+ txt('SUSPICION',41,H-37,'9px Silkscreen,monospace','rgba(255,255,255,.85)');
+ txt(Math.round(S.sus)+'%',198,H-37,'9px Silkscreen,monospace',sc,'right');
+ rr(20,H-31,178,7,3.5,'rgba(255,255,255,.15)');if(sv>0)rr(20,H-31,178*sv,7,3.5,sc);
+ [.4,.75].forEach(f=>{g.fillStyle='rgba(0,0,0,.45)';g.fillRect(20+178*f,H-31,1.5,7)});
+ const nv=Math.min(1,S.noise/100);
+ txt('NOISE',20,H-15,'8px Silkscreen,monospace','rgba(255,255,255,.6)');
+ rr(56,H-20,142,4,2,'rgba(255,255,255,.12)');if(nv>0)rr(56,H-20,142*nv,4,2,nv>.6?'#ff8a80':'#bfe3f0');
  // balance gauge
  const gx=W-22,gt=140,gh=220,MX=CH.max,B=CH.bal,y=v=>gt+gh-(v/MX)*gh;
  panel(gx-9,gt-8,18,gh+16,9);
@@ -807,7 +886,12 @@ function bars(c){
  return B('Points',c.pts/2.2)+B('Steady',1.1-c.wob/2)+B('Quiet',c.noise===0?1:1.1-c.noise/2);
 }
 const SPLASH=['Now with chairs!','Four legs bad, two legs good!','Also try standing!','Mrs. Grimsby sees all!','100% wobble!','Not approved by teachers!','Lean responsibly!','Now with multiplayer!','Gravity is optional!','Chalk-tastic!'];
+function dailyBonus(){
+ const today=new Date().toDateString(),el=document.getElementById('daily');
+ if(save.daily!==today){save.daily=today;save.money+=300;store();el.textContent='Daily bonus! +300 Wheelie Money';el.hidden=false;SFX.coin();setTimeout(()=>el.hidden=true,4500)}
+}
 function renderHome(){
+ dailyBonus();
  document.getElementById('homeMoney').textContent=save.money.toLocaleString();
  document.getElementById('endBest').textContent=save.endBest?'Endless best: '+save.endBest.toLocaleString():'Chair Wheelie v4';
  document.getElementById('splash').textContent=pick(SPLASH);
@@ -825,15 +909,31 @@ function renderChairs(){
   b.appendChild(chairPreview(c));
   const d=document.createElement('div');
   d.innerHTML=`<b></b><span class="ds"></span>${open?bars(c):''}`;
-  d.querySelector('b').textContent=c.name;
-  d.querySelector('.ds').textContent=open?c.desc:`Beat level ${c.unlock}, or buy for ${price.toLocaleString()} Wheelie Money`;
+  d.querySelector('b').textContent=c.name+(open&&UPG.some(u=>upLv(c.id,u.k))?' ★'+UPG.reduce((a,u)=>a+upLv(c.id,u.k),0):'');
+  d.querySelector('.ds').textContent=open?c.desc:(c.unlock>0?`Beat level ${c.unlock}, or buy for ${price.toLocaleString()}`:`Buy for ${price.toLocaleString()} Wheelie Money`);
+  const tot=UPG.reduce((a,u)=>a+upLv(c.id,u.k),0);if(open&&tot)d.querySelector('b').dataset.up=tot;
   b.appendChild(d);
   b.addEventListener('click',()=>{
    if(!chairOpen(c)){if(save.money<price){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return}
     save.money-=price;save.ownChairs.push(c.id);SFX.buy()}
-   save.chair=c.id;store();CH=c;show('ch')});
+   save.chair=c.id;store();CH=effChair(c.id);show('ch')});
   box.appendChild(b);
  });
+ renderUpgrades();
+}
+function renderUpgrades(){
+ const box=document.getElementById('upg'),c=CHAIRS.find(c=>c.id===save.chair)||CHAIRS[0];box.innerHTML='';
+ const h=document.createElement('h3');h.textContent='Upgrade: '+c.name;box.append(h);
+ UPG.forEach(u=>{const l=upLv(c.id,u.k),row=document.createElement('div');row.className='urow';
+  const nm=document.createElement('div');nm.innerHTML='<b></b><small></small>';nm.querySelector('b').textContent=u.n;nm.querySelector('small').textContent=u.d;
+  const pips=document.createElement('div');pips.className='pips';for(let i=0;i<UPMAX;i++){const p=document.createElement('i');if(i<l)p.className='on';pips.append(p)}
+  const fx=document.createElement('span');fx.className='fx';fx.textContent=l?u.fx(l):'—';
+  const b=document.createElement('button');b.className='go';
+  if(l>=UPMAX){b.textContent='MAX';b.disabled=true}
+  else{const cost=upCost(u,l);b.textContent='Buy '+cost.toLocaleString();if(save.money<cost)b.classList.add('cant');
+   b.addEventListener('click',()=>{if(save.money<cost){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return}
+    save.money-=cost;save.upg[c.id]=save.upg[c.id]||{};save.upg[c.id][u.k]=l+1;store();SFX.buy();CH=effChair(c.id);show('ch')})}
+  row.append(nm,pips,fx,b);box.append(row)});
 }
 function renderLevels(){
  const box=document.getElementById('lvs');box.innerHTML='';
@@ -853,7 +953,7 @@ const moneyLine=n=>n>0?` · +${n.toLocaleString()} Wheelie Money`:'';
 function endRun(kind){
  const lvIdx=S.lvIdx;S.mode='over';S.hold=false;
  const winStars=kind==='win'?(S.caughtN===0?3:S.caughtN===1?2:1):0;
- const got=bank(Math.floor(S.score/200)+winStars*25);
+ const got=bank(Math.floor(S.score/80)+winStars*60+(kind==='win'?50:0));
  const rT=document.getElementById('rT'),rP=document.getElementById('rP'),rS=document.getElementById('rS'),rX=document.getElementById('rX'),rB=document.getElementById('rB');
  rB.innerHTML='';const sc=Math.floor(S.score);
  const stats=`Longest wheelie ${S.longest.toFixed(1)}s · ${S.spins} spin${S.spins===1?'':'s'} · caught ${S.caughtN}×`;
@@ -889,7 +989,7 @@ function endRun(kind){
 function quit(){
  if(S.mp){mpLeave('');return}
  if(S.mode!=='play'&&S.mode!=='crash')return;
- if(LV){bank(Math.floor(S.score/400));S.mode='over';show('home')}else endRun('endless');
+ if(LV){bank(Math.floor(S.score/120));S.mode='over';show('home')}else endRun('endless');
 }
 document.getElementById('bLv').addEventListener('click',()=>show('lv'));
 document.getElementById('bEnd').addEventListener('click',()=>start(null));
@@ -1019,7 +1119,7 @@ async function mpConnect(code,asHost){
 }
 function mpPresence(){
  const o={name:myName(),since:MP.since,col:MP.col,hood:save.hood,hat:save.hat,ch:CH.id,round:MP.round,score:Math.floor(S.mp?S.score:0),a:S.mp?Math.round(S.a*10)/10:0,
-  out:S.mode==='spect',strikes:S.mp?S.strikes:0,plane:MP.planeN,noisy:MP.noisyN};
+  out:S.mode==='spect',sus:S.mp?Math.round(S.sus):0,strikes:S.mp?S.strikes:0,plane:MP.planeN,noisy:MP.noisyN};
  if(MP.host){const te=S.te,r=v=>Math.round(v*100)/100;
   Object.assign(o,{host:true,code:MP.code,phase:MP.phase,len:MP.len,left:MP.left==null?null:Math.ceil(MP.left),kick:MP.kick.slice(-30),
    te:{st:te.st,t:r(te.t),kind:te.kind,x:r(te.x),y:r(te.y),sc:r(te.sc),say:S.mp?String(te.say).slice(0,60):'',sayT:S.mp?r(te.sayT):0,ch:r(S.chalk)}})}
@@ -1041,7 +1141,7 @@ async function joinClick(){
 }
 function mpLeave(why){
  $('classBtn').hidden=true;
- if(S.mp)bank(Math.floor(S.score/200));
+ if(S.mp)bank(Math.floor(S.score/80));
  if(MP.room){MP.room.leave().catch(()=>{})}
  MP.room=null;MP.host=false;S.mp=false;reset('title');$('board').hidden=true;
  if(why){show('mp');mpMsg(why)}else show('home');
@@ -1085,7 +1185,7 @@ function mpResults(){
  $('rT').textContent='The bell rang!';
  $('rP').textContent=win?((win.sameTab?'You win':(cleanName(win.presence.name)||'Someone')+' wins')+' the lesson.'):'Lesson over.';
  $('rS').textContent=ps.slice(0,3).map((p,i)=>`${i+1}. ${cleanName(p.presence.name)||'Someone'} ${Math.floor(+p.presence.score||0).toLocaleString()}`).join('   ');
- const got=bank(Math.floor(S.score/200)+(win&&win.sameTab?100:0));
+ const got=bank(Math.floor(S.score/80)+(win&&win.sameTab?250:40));
  $('rX').textContent=`You scored ${Math.floor(S.score).toLocaleString()} · caught ${S.caughtN}×`+moneyLine(got);
  const rB=$('rB');rB.innerHTML='';
  if(MP.host){rB.append(btn('Play again','',()=>{MP.round++;MP.phase='play';MP.left=MP.len||null;startMP()}),btn('Lobby','alt',()=>{MP.phase='lobby';S.mp=false;reset('title');$('board').hidden=true;mpSend(true);show('lob')}))}
