@@ -944,13 +944,77 @@ function hostPeer(){
 function players(){return peersNow().filter(p=>p.kind==='viewer'&&p.presence&&p.presence.name!=null)}
 function mpOthers(){return players().filter(p=>!p.sameTab&&p.presence.round===MP.round&&!MP.kick.includes(p.peer)).sort((a,b)=>a.peer<b.peer?-1:1).slice(0,SEATS.length)}
 function mpRank(){const ps=players().filter(p=>p.presence.round===MP.round);const me=Math.floor(S.score);const above=ps.filter(p=>!p.sameTab&&(+p.presence.score||0)>me).length;return[above+1,Math.max(1,ps.length)]}
+/* --- Peer-to-peer transport for playing outside claude.ai (WebRTC via the free PeerJS service) ---
+   Mimics the room API used below: peers(), presence(), onPeers(), leave(). The host is the hub. */
+let peerLib=null;
+function loadPeerJS(){
+ if(window.Peer)return Promise.resolve();
+ if(peerLib)return peerLib;
+ const urls=['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
+ peerLib=new Promise((ok,bad)=>{let i=0;const next=()=>{if(i>=urls.length){peerLib=null;bad(new Error('lib'));return}
+  const sc=document.createElement('script');sc.src=urls[i++];sc.onload=()=>window.Peer?ok():next();sc.onerror=next;document.head.appendChild(sc)};next()});
+ return peerLib;
+}
+const PEER_PREFIX='chairwheelie-v1-';
+function peerJoin(code,asHost){
+ return loadPeerJS().then(()=>new Promise((ok,bad)=>{
+  const hostId=PEER_PREFIX+code.toLowerCase();
+  const opts=window.CW_PEER_OPTS||undefined;
+  const peer=asHost?new window.Peer(hostId,opts):new window.Peer(opts);
+  let states={},mine={},myId='',dead=false,timer=null,bcastT=0,snap=[],dirty=true;
+  const subs=[],conns=new Map();
+  const fire=()=>{dirty=true;subs.forEach(s=>{try{s.fn({})}catch(e){}})};
+  const fail=why=>{if(dead)return;dead=true;subs.forEach(s=>{try{s.err&&s.err({code:'revoked',message:why})}catch(e){}})};
+  const broadcast=()=>{const pkt={t:'s',s:{...states,[myId]:mine}};conns.forEach(c=>{if(c.open)try{c.send(pkt)}catch(e){}})};
+  const api={
+   peers(){if(dirty){dirty=false;const all={...states,[myId]:mine};snap=Object.entries(all).filter(([k,v])=>v&&typeof v==='object').map(([k,v])=>({peer:k,by:null,isMe:k===myId,sameTab:k===myId,kind:'viewer',guest:false,presence:v,updatedAt:0}))}return snap},
+   presence(patch){mine={...mine,...patch};dirty=true;
+    if(asHost){const n=performance.now();if(n-bcastT>45){bcastT=n;broadcast()}else if(!timer)timer=setTimeout(()=>{timer=null;bcastT=performance.now();broadcast()},50)}
+    else if(api._c&&api._c.open){try{api._c.send({t:'p',p:mine})}catch(e){}}
+    return Promise.resolve()},
+   onPeers(fn,err){const s={fn,err};subs.push(s);return()=>{const i=subs.indexOf(s);if(i>=0)subs.splice(i,1)}},
+   kick(id){const c=conns.get(id);if(c)setTimeout(()=>{try{c.close()}catch(e){}},1500)},
+   leave(){dead=true;try{peer.destroy()}catch(e){}return Promise.resolve()}
+  };
+  const giveUp=setTimeout(()=>{if(!myId||(!asHost&&!api._c?.open)){try{peer.destroy()}catch(e){}bad(new Error(asHost?'busy':'notfound'))}},10000);
+  peer.on('error',e=>{const t=e&&e.type;
+   if(!myId||(!asHost&&!api._c?.open)){clearTimeout(giveUp);try{peer.destroy()}catch(x){}bad(new Error(t==='unavailable-id'?'taken':t==='peer-unavailable'?'notfound':'net'))}
+   else if(asHost&&t==='peer-unavailable'){}else if(!asHost&&t!=='peer-unavailable')fail('Lost connection to the class.')});
+  peer.on('disconnected',()=>{if(!dead)try{peer.reconnect()}catch(e){}});
+  peer.on('open',id=>{myId=id;
+   if(asHost){clearTimeout(giveUp);
+    peer.on('connection',c=>{
+     c.on('open',()=>{conns.set(c.peer,c);broadcast()});
+     c.on('data',d=>{if(d&&d.t==='p'&&d.p&&typeof d.p==='object'){states[c.peer]=d.p;fire()}});
+     c.on('close',()=>{conns.delete(c.peer);delete states[c.peer];fire();broadcast()});
+     c.on('error',()=>{});
+    });
+    ok(api);
+   }else{
+    const c=peer.connect(hostId,{reliable:true,serialization:'json'});api._c=c;
+    c.on('open',()=>{clearTimeout(giveUp);ok(api);try{c.send({t:'p',p:mine})}catch(e){}});
+    c.on('data',d=>{if(d&&d.t==='s'&&d.s&&typeof d.s==='object'){const s2={...d.s};delete s2[myId];states=s2;fire()}});
+    c.on('close',()=>fail('The host left the class.'));
+    c.on('error',()=>{});
+   }
+  });
+ }));
+}
+const PEER_ERR={lib:"Couldn't load the multiplayer library. Check your internet connection.",taken:'That class code is taken. Try again.',notfound:'No class found with that code.',busy:'Could not reach the multiplayer service. Try again.',net:'Network problem. Try again in a moment.'};
 async function mpConnect(code,asHost){
- const lobby=await window.claude?.use?.('room').catch(()=>null);
- if(!lobby){mpMsg("Multiplayer isn't available here. Everyone must be signed in to claude.ai and have this game shared with them.");return false}
- try{MP.room=await lobby.join('cw-'+code.toLowerCase())}catch(e){mpMsg("Couldn't open that class. Try again in a moment.");return false}
+ const inClaude=!!(window.claude&&window.claude.use);
+ if(inClaude){
+  const lobby=await window.claude.use('room').catch(()=>null);
+  if(!lobby){mpMsg("Multiplayer isn't available here. Everyone must be signed in to claude.ai and have this game shared with them.");return false}
+  try{MP.room=await lobby.join('cw-'+code.toLowerCase())}catch(e){mpMsg("Couldn't open that class. Try again in a moment.");return false}
+  MP.p2p=false;
+ }else{
+  try{MP.room=await peerJoin(code,asHost)}catch(e){mpMsg(PEER_ERR[e.message]||PEER_ERR.net);return false}
+  MP.p2p=true;
+ }
  Object.assign(MP,{code,host:asHost,since:Date.now(),col:Math.floor(Math.random()*COLS.length),kick:[],phase:'lobby',round:0,left:null,planeN:0,noisyN:0,seen:{},resShown:-1,hostSeen:false,missT:0,sig:''});
  try{localStorage.setItem('cw-name',myName())}catch(e){}
- MP.room.onPeers(()=>{if(!panes.lob.hidden)renderLobby()},()=>mpLeave('Lost connection to the class.'));
+ MP.room.onPeers(()=>{if(!panes.lob.hidden)renderLobby()},e=>mpLeave(MP.p2p&&e&&e.message?e.message:'Lost connection to the class.'));
  mpSend(true);return true;
 }
 function mpPresence(){
@@ -962,14 +1026,19 @@ function mpPresence(){
  return o;
 }
 function mpSend(force){if(!MP.room)return;if(!force&&MP.sendT>0)return;MP.sendT=.05;MP.room.presence(mpPresence()).catch(()=>{})}
-$('mpHost').addEventListener('click',async()=>{
- au();const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<5;i++)c+=A[Math.floor(Math.random()*A.length)];
- mpMsg('Opening a class…');if(await mpConnect(c,true)){reset('title');show('lob')}
+$('mpHost').addEventListener('click',async e=>{
+ au();const btn=e.currentTarget;if(btn.disabled)return;btn.disabled=true;
+ const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+ for(let tries=0;tries<3;tries++){let c='';for(let i=0;i<5;i++)c+=A[Math.floor(Math.random()*A.length)];
+  mpMsg('Opening a class…');if(await mpConnect(c,true)){reset('title');show('lob');break}
+  if($('mpMsg').textContent!==PEER_ERR.taken)break}
+ btn.disabled=false;
 });
-$('mpJoin').addEventListener('click',async()=>{
+$('mpJoin').addEventListener('click',async e=>{const jb=e.currentTarget;if(jb.disabled)return;jb.disabled=true;try{await joinClick()}finally{jb.disabled=false}});
+async function joinClick(){
  au();const c=$('mpCode').value;if(c.length!==5){mpMsg('Codes are 5 letters/numbers.');return}
  mpMsg('Joining '+c+'…');if(await mpConnect(c,false)){reset('title');show('lob')}
-});
+}
 function mpLeave(why){
  $('classBtn').hidden=true;
  if(S.mp)bank(Math.floor(S.score/200));
@@ -981,7 +1050,7 @@ $('lobLeave').addEventListener('click',()=>mpLeave(''));
 $('lobLen').addEventListener('change',e=>{MP.len=+e.target.value;mpSend(true)});
 $('lobStart').addEventListener('click',()=>{MP.round++;MP.phase='play';MP.left=MP.len||null;startMP()});
 function startMP(){au();reset('play',null);S.mp=true;S.banner={text:'Class '+MP.code+' · lesson starts!',t:2.2};ov.hidden=true;frameEl.classList.remove('menu');$('board').hidden=true;MP.sig='';mpSend(true);cv.focus()}
-function kick(peer){if(!MP.host||MP.kick.includes(peer))return;MP.kick.push(peer);mpSend(true);renderLobby();renderBoard(true)}
+function kick(peer){if(!MP.host||MP.kick.includes(peer))return;MP.kick.push(peer);if(MP.room&&MP.room.kick)MP.room.kick(peer);mpSend(true);renderLobby();renderBoard(true)}
 function playerRows(box,inGame){
  const ps=players().slice().sort((a,b)=>inGame?(+b.presence.score||0)-(+a.presence.score||0):(+a.presence.since||0)-(+b.presence.since||0))
   .filter(p=>!MP.kick.includes(p.peer)&&(!inGame||p.presence.round===MP.round));
